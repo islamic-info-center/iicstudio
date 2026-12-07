@@ -8,7 +8,7 @@
 <link rel="icon" href="img/iic-studio.png">
 <link rel="preload" href="fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css?v=20261024152904">
-<link rel="stylesheet" href="theme-glass.css?v=20261026170000">
+<link rel="stylesheet" href="theme-glass.css?v=20261207120000">
 <script>try{if(localStorage.getItem("ics-mode")==="dark")document.documentElement.dataset.mode="dark"}catch(e){}</script>
 <style>
 /* Admin layout: navy side menu, content column; stacks on a phone */
@@ -225,7 +225,7 @@
     <label><span data-a="fPresenter">المقدّم</span><input name="presenter" required maxlength="80" list="presenters"></label>
     <label><span data-a="fPresenterEn">اسم المقدّم بالإنجليزي</span><input name="presenterEn" maxlength="80" dir="ltr"></label>
     <label><span data-a="fType">نوع البرنامج</span><select name="type"><option value="series" data-a="optSeries">سلسلة (Series)</option><option value="shorts" data-a="optShorts">مقاطع قصيرة (Shorts)</option><option value="course" data-a="optCourse">دورة / مستوى</option><option value="single" data-a="optSingle">حلقة واحدة</option><option value="" data-a="none">بدون</option></select></label>
-    <label><span data-a="fLang">اللغة</span><select name="lang"></select></label>
+    <label><span data-a="fLang">لغة البرنامج</span><select name="lang"></select></label>
     <label><span data-a="fTotal">عدد الحلقات</span><input name="total" type="number" min="0" max="9999" inputmode="numeric"></label>
     <label><span data-a="fRecorded">الحلقات المسجّلة</span><input name="recorded" type="number" min="0" max="9999" inputmode="numeric"></label>
     <label><span data-a="fDone">الحلقات المُنتَجة (مونتاج وإخراج)</span><input name="done" type="number" min="0" max="9999" inputmode="numeric"></label>
@@ -267,9 +267,9 @@
 <button type="button" class="chip-btn to-top" id="to-top" data-aa="toTop" aria-label="العودة إلى الأعلى"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
 
 <script src="config.js?v=20261024152904"></script>
-<script src="common.js?v=20261108120000"></script>
+<script src="common.js?v=20261207120000"></script>
 <script src="reports.js?v=20261104101000"></script>
 <script src="xlsx-lite.js?v=20261108120000"></script>
-<script src="admin.js?v=20261108120000"></script>
+<script src="admin.js?v=20261207120000"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // IIC Studio — admin panel: sign-in, programs, bookings, views, reports, users and roles.
 (function(){
-  const {esc, call, session, midnight, store, langName, langOptions, platformIcon, PLATFORMS, CATEGORIES, catList} = window.ICS;
+  const {esc, call, session, midnight, store, langName, langOptions, progLang, PROGRAM_LANGS, platformIcon, PLATFORMS, CATEGORIES, catList} = window.ICS;
   const $ = id => document.getElementById(id);
 
   // ---------- text in both languages; the choice is shared with the public site ----------
@@ -26,7 +26,7 @@
       changePw: "تغيير كلمة المرور", curPw: "كلمة المرور الحالية", newPw: "كلمة المرور الجديدة (8 أحرف على الأقل)", save: "حفظ", cancel: "إلغاء", close: "إغلاق", toTop: "العودة إلى الأعلى",
       fAr: "اسم البرنامج بالعربي", fEn: "الاسم بالإنجليزي", fPresenter: "المقدّم", fPresenterEn: "اسم المقدّم بالإنجليزي", fType: "نوع البرنامج",
       optSeries: "سلسلة (Series)", optShorts: "مقاطع قصيرة (Shorts)", optCourse: "دورة / مستوى", optSingle: "حلقة واحدة", none: "بدون",
-      fLang: "اللغة", fTotal: "عدد الحلقات", fRecorded: "الحلقات المسجّلة", fDone: "الحلقات المُنتَجة (مونتاج وإخراج)", fOrder: "الترتيب في الصفحة",
+      fLang: "لغة البرنامج", mainLangs: "لغات البرامج", otherLangs: "لغات أخرى", fTotal: "عدد الحلقات", fRecorded: "الحلقات المسجّلة", fDone: "الحلقات المُنتَجة (مونتاج وإخراج)", fOrder: "الترتيب في الصفحة",
       fNote: "ملاحظة تظهر كوسم (مثل: أكاديمية المسلم الجديد)", fLink: "رابط العرض (فيديوهات البرنامج أو مجلد العمل عليه)", openLink: "فتح رابط العرض", badLink: "الرابط يجب أن يبدأ بـ https://", fEps: "روابط الحلقات (رابط لكل حلقة، تظهر أرقامها في نافذة العرض)", epsBulk: "لصق عدة روابط دفعة واحدة", epsBulkHint: "كل رابط في سطر، بالترتيب من الحلقة 1", epsApply: "توزيع على الحلقات", epsNone: "اكتب «عدد الحلقات» أولاً لتظهر خانات روابط الحلقات.", epsBad: "رابط الحلقة يجب أن يبدأ بـ https://", ep: "الحلقة", linkNotSaved: "لم يُحفظ الرابط: كود Apps Script المنشور قديم. الصق Code.gs الجديد وانشره كنسخة جديدة (Deploy › Manage deployments › New version).", fFinished: "البرنامج منتهٍ", saveProgram: "حفظ البرنامج",
       fName: "الاسم", fRole: "الصلاحية", roleTeam: "فريق الاستوديو", roleCrewLong: "فريق الإنتاج (التسجيل والمونتاج)", roleEditor: "محرر البرامج", roleAdmin: "مدير الموقع",
       role: {admin: "مدير الموقع", editor: "محرر البرامج", crew: "فريق الإنتاج", team: "فريق الاستوديو"},
@@ -71,7 +71,7 @@
       changePw: "Change password", curPw: "Current password", newPw: "New password (at least 8 characters)", save: "Save", cancel: "Cancel", close: "Close", toTop: "Back to top",
       fAr: "Program name (Arabic)", fEn: "Program name (English)", fPresenter: "Presenter (Arabic)", fPresenterEn: "Presenter (English)", fType: "Program type",
       optSeries: "Series", optShorts: "Shorts", optCourse: "Course / level", optSingle: "Single episode", none: "None",
-      fLang: "Language", fTotal: "Number of episodes", fRecorded: "Episodes recorded", fDone: "Episodes produced (edited)", fOrder: "Order on the page",
+      fLang: "Program language", mainLangs: "Program languages", otherLangs: "Other languages", fTotal: "Number of episodes", fRecorded: "Episodes recorded", fDone: "Episodes produced (edited)", fOrder: "Order on the page",
       fNote: "Note shown as a tag (e.g. New Muslim Academy)", fLink: "View link (the program's videos or its work folder)", openLink: "Open view link", badLink: "The link must start with https://", fEps: "Episode links (one per episode, shown as numbers in the player)", epsBulk: "Paste several links at once", epsBulkHint: "One link per line, in order from episode 1", epsApply: "Fill the episodes", epsNone: "Enter the episode count first to get the episode link fields.", epsBad: "Each episode link must start with https://", ep: "Episode", linkNotSaved: "The link was not saved: the published Apps Script code is old. Paste the new Code.gs and deploy it as a new version.", fFinished: "Program finished", saveProgram: "Save program",
       fName: "Name", fRole: "Role", roleTeam: "Studio team", roleCrewLong: "Production crew (recording and editing)", roleEditor: "Program editor", roleAdmin: "Site admin",
       role: {admin: "Site admin", editor: "Program editor", crew: "Production crew", team: "Studio team"},
@@ -110,7 +110,9 @@
     document.querySelectorAll("[data-aa]").forEach(el => el.setAttribute("aria-label", a()[el.dataset.aa]));
     document.querySelectorAll("[data-lang-toggle]").forEach(el => { el.textContent = a().toggle; el.lang = lang === "ar" ? "en" : "ar"; });
     const ls = document.querySelector('select[name="lang"]'), keep = ls.value;
-    ls.innerHTML = `<option value="">${esc(a().none)}</option>` + langOptions(lang).map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("");
+    // the site's program languages on top; a program with none counts as Arabic, so there is no empty choice
+    const opt = ([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`, all = langOptions(lang);
+    ls.innerHTML = `<optgroup label="${esc(a().mainLangs)}">${all.slice(0, PROGRAM_LANGS.length).map(opt).join("")}</optgroup><optgroup label="${esc(a().otherLangs)}">${all.slice(PROGRAM_LANGS.length).map(opt).join("")}</optgroup>`;
     ls.value = keep;
     $("demo-note").textContent = a().demo;
     $("roles-guide").innerHTML = a().roleGuide.map(g => `<li class="${g.role}"><h3><span class="dot"></span>${esc(a().role[g.role])}<small>· ${esc(g.sub)}</small></h3><ul>${g.can.map(t => `<li>${esc(t)}</li>`).join("")}${g.cannot.map(t => `<li class="no">${esc(t)}</li>`).join("")}</ul></li>`).join("");
@@ -237,7 +239,7 @@
       <td class="n">${p.order || i + 1}</td>
       <td><b>${esc(pName(p))}</b>${/^https?:\/\//i.test(p.link || "") || (p.eps || []).some(Boolean) ? ` <a class="plink" href="${esc(p.link || (p.eps || []).find(Boolean))}" target="_blank" rel="noopener" title="${esc(a().openLink)}" aria-label="${esc(a().openLink)}">▶</a>` : ""}${pAlt(p) ? `<span class="sub">${esc(pAlt(p))}</span>` : ""}</td>
       <td>${esc(presenterOf(p))}</td>
-      <td>${p.type ? `<span class="tag ${p.type}">${esc(a().type[p.type])}</span>` : "—"}${p.lang ? ` <span class="tag">${esc(langName(p.lang, lang))}</span>` : ""}</td>
+      <td>${p.type ? `<span class="tag ${p.type}">${esc(a().type[p.type])}</span>` : "—"} <span class="tag lang">${esc(langName(progLang(p), lang))}</span></td>
       <td class="n">${p.total || "—"}</td>
       <td class="n">${p.total ? `${p.recorded || 0} ${a().of} ${p.total}` : "—"}</td>
       <td class="n">${p.total ? `${p.done || 0} ${a().of} ${p.total}` : "—"}</td>
@@ -253,6 +255,7 @@
     $("program-err").hidden = true;
     const v = p || {type: "series"};
     ["pid", "ar", "en", "presenter", "presenterEn", "type", "lang", "total", "recorded", "done", "due", "order", "note", "link"].forEach(k => { f[k].value = (k === "pid" ? v.id : v[k]) == null ? "" : (k === "pid" ? v.id : v[k]); });
+    f.lang.value = progLang(v);
     f.finished.checked = !!v.finished;
     renderEpRows((v.eps || []).slice());
     $("eps-bulk").hidden = true; $("eps-bulk-text").value = "";

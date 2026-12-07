@@ -1,6 +1,6 @@
 // IIC Studio — public page: programs, production plan, studio bookings and the team screen.
 (function(){
-  const {platformIcon, platformColor, langName, langOptions, CATEGORIES, catList, CANCEL_REASONS, RULES, DAY, isoOf, midnight, endOf, todayMid, slotPast, esc, store, call, session, bookingsOn, hourTaken, startsFor, bookableDay} = window.ICS;
+  const {platformIcon, platformColor, PROGRAM_LANGS, progLang, nativeName, langName, langOptions, CATEGORIES, catList, CANCEL_REASONS, RULES, DAY, isoOf, midnight, endOf, todayMid, slotPast, esc, store, call, session, bookingsOn, hourTaken, startsFor, bookableDay} = window.ICS;
 
   const T = {
     ar: {
@@ -15,9 +15,9 @@
       biggest:(n, v) => `أكبرها ${n} · ${v} حلقة`, recLeft:n => `باقي ${n} حلقة للتسجيل`, prodLeft:n => `باقي ${n} حلقة للإنتاج`,
       of:(v, n) => `${v} من ${n}`, deliveryLabel:"موعد التسليم", dueDefaultShort:"31 ديسمبر (افتراضي)",
       recLabel:"التسجيل", prodLabel:"المونتاج والإخراج", dueOn:d => `الموعد ${d}`, epCount:n => `${n} حلقة`,
-      programsTitle:"البرامج", programsCount:(a, f) => `${a} قيد المونتاج · ${f} منتهية`, all:"الكل",
+      programsTitle:"البرامج", programsCount:(a, f) => `${a} قيد المونتاج · ${f} منتهية`, all:"الكل", allLangs:"كل اللغات", langPick:"لغة البرامج", noLangProgs:"لا توجد برامج بهذه اللغة بعد.",
       showAll:n => `عرض كل البرامج (${n})`, showLess:"عرض أقل",
-      type:{series:"سلسلة", shorts:"مقاطع قصيرة", course:"دورة", single:"حلقة واحدة"}, langTag:{ar:"بالعربية", en:"بالإنجليزية"},
+      type:{series:"سلسلة", shorts:"مقاطع قصيرة", course:"دورة", single:"حلقة واحدة"}, langTag:{ar:"بالعربية", en:"بالإنجليزية", ur:"بالأردية", ml:"بالملبارية"},
       progress:(d, t) => `${d} من ${t} حلقة`, noCount:"لم يُحدَّد عدد الحلقات", watch:"عرض", watchTip:"مشاهدة حلقات البرنامج", chooseEp:"اختر الحلقة", epNow:(n, t) => `الحلقة ${n} من ${t}`, prevEp:"السابقة", nextEp:"التالية", openIn:h => `فتح في ${h}`, allEps:"كل الحلقات", epsInfo:(n, m) => `${n} حلقة · متاح منها ${m}`, noEmbed:"هذا الرابط لا يُعرض داخل النافذة، افتحه في صفحة جديدة.", lgCur:"الحلقة المعروضة", lgOn:"حلقة متاحة", lgOff:"لم تُنشر بعد", epLabel:"الحلقة", finished:"منتهٍ", complete:"مكتمل",
       perWeek:p => `${p} أسبوعياً`, late:"تجاوز الموعد", soon:n => n <= 1 ? "التسليم اليوم" : n === 2 ? "التسليم غداً" : "باقي يومان على التسليم", dueDefault:"31 ديسمبر (افتراضي)",
       weekCount:(n, m) => `${n} من ${m} حجوزات`, noBookings:"لا توجد حجوزات في هذا الأسبوع.", avail:p => `متاح للحجز: ${p}`, noneLeft:"لا أوقات متاحة في هذا الأسبوع.",
@@ -58,7 +58,7 @@
       biggest:(n, v) => `Largest: ${n} · ${v} episodes`, recLeft:n => `${n} left to record`, prodLeft:n => `${n} left to produce`,
       of:(v, n) => `${v} of ${n}`, deliveryLabel:"Delivery date", dueDefaultShort:"31 December (default)",
       recLabel:"Recording", prodLabel:"Editing & production", dueOn:d => `Due ${d}`, epCount:n => `${n} episodes`,
-      programsTitle:"Programs", programsCount:(a, f) => `${a} in editing · ${f} finished`, all:"All",
+      programsTitle:"Programs", programsCount:(a, f) => `${a} in editing · ${f} finished`, all:"All", allLangs:"All languages", langPick:"Program language", noLangProgs:"No programs in this language yet.",
       showAll:n => `Show all programs (${n})`, showLess:"Show less",
       type:{series:"Series", shorts:"Shorts", course:"Course", single:"Single episode"}, langTag:{ar:"In Arabic", en:"In English"},
       progress:(d, t) => `${d} of ${t} episodes`, noCount:"Episode count not set", watch:"View", watchTip:"Watch the program's episodes", chooseEp:"Choose an episode", epNow:(n, t) => `Episode ${n} of ${t}`, prevEp:"Previous", nextEp:"Next", openIn:h => `Open in ${h}`, allEps:"All episodes", epsInfo:(n, m) => `${n} episodes · ${m} available`, noEmbed:"This link can't play inside the window; open it in a new tab.", lgCur:"Now showing", lgOn:"Available", lgOff:"Not published yet", epLabel:"Episode", finished:"Finished", complete:"Complete",
@@ -94,7 +94,7 @@
   const YEAR_END = "2026-12-31";
   const PCOLORS = ["#2660A8", "#3AB4CF", "#66BDB1", "#D0A75A", "#6E4FA3", "#B04A2A", "#251B57", "#237E8F"];
   let lang = store.get("ics-lang") === "en" ? "en" : "ar";
-  let programs = [], bookings = [], filter = "", showAll = false, weekOffset = 0, details = null, user = session.user();
+  let programs = [], bookings = [], filter = "", plang = "", showAll = false, weekOffset = 0, details = null, user = session.user();
   const t = () => T[lang];
   const locale = () => lang === "ar" ? "ar-u-nu-latn" : "en-GB";
   const fmt = n => n.toLocaleString("en-US", {maximumFractionDigits: 1});
@@ -268,7 +268,7 @@
 
   function cardHTML(p){
     const r = remaining(p), left = daysTo(dueOf(p)), late = r > 0 && left <= 0, soon = isSoon(p);
-    const tags = [p.type && `<span class="tag ${p.type}">${esc(t().type[p.type])}</span>`, p.lang && `<span class="tag">${esc(langTag(p.lang))}</span>`, p.note && `<span class="tag">${esc(p.note)}</span>`].filter(Boolean).join(" ");
+    const tags = [p.type && `<span class="tag ${p.type}">${esc(t().type[p.type])}</span>`, `<span class="tag lang">${esc(langTag(progLang(p)))}</span>`, p.note && `<span class="tag">${esc(p.note)}</span>`].filter(Boolean).join(" ");
     // each part isolated, so a Latin name next to Arabic text can't pull the episode count out of place
     const sub = [altName(p), p.total ? t().epCount(p.total) : ""].filter(Boolean).map(x => `<bdi>${esc(x)}</bdi>`).join(" · ");
     let rest, detail;
@@ -299,13 +299,24 @@
     // nearest delivery date first; completed programs after those still in work, finished ones last
     const group = p => p.finished ? 2 : remaining(p) === 0 ? 1 : 0;
     const all = programs.slice().sort((a, b) => (group(a) - group(b)) || dueOf(a).localeCompare(dueOf(b)) || (a.order || 0) - (b.order || 0));
-    const list = filter ? all.filter(p => p.presenter === filter) : all;
-    const ps = [...new Set(all.map(p => p.presenter))];
-    $("programs-count").textContent = t().programsCount(active().length, programs.length - active().length);
+    // the language first: the main ones always, plus any other language a program is tagged with
+    const langs = PROGRAM_LANGS.concat([...new Set(all.map(progLang))].filter(c => !PROGRAM_LANGS.includes(c)));
+    if (plang && !langs.includes(plang)) plang = "";
+    const inLang = plang ? all.filter(p => progLang(p) === plang) : all;
+    const ps = [...new Set(inLang.map(p => p.presenter))];
+    if (filter && !ps.includes(filter)) filter = "";
+    const list = filter ? inLang.filter(p => p.presenter === filter) : inLang;
+    const count = c => all.filter(p => progLang(p) === c).length;
+    $("lang-filters").innerHTML = `<span class="lf-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>${esc(t().langPick)}</span>`
+      + [`<button type="button" data-pl="" aria-pressed="${!plang}"><b>${esc(t().allLangs)}</b><small>${all.length}</small></button>`]
+      .concat(langs.map(c => { const nat = nativeName(c), nm = langName(c, lang), n = count(c);
+        return `<button type="button" data-pl="${esc(c)}" aria-pressed="${plang === c}"${n ? "" : ' class="empty"'}><b>${esc(nm)}</b>${nat && nat !== nm ? `<span lang="${esc(c)}">${esc(nat)}</span>` : ""}<small>${n}</small></button>`; })).join("");
+    $("programs-count").textContent = plang ? t().programsCount(inLang.filter(p => !p.finished).length, inLang.filter(p => p.finished).length) : t().programsCount(active().length, programs.length - active().length);
+    $("filters").hidden = !ps.length;
     $("filters").innerHTML = [`<button type="button" data-f="" aria-pressed="${!filter}">${esc(t().all)}</button>`]
-      .concat(ps.map(x => { const p = all.find(y => y.presenter === x); return `<button type="button" data-f="${esc(x)}" aria-pressed="${filter === x}" style="--c:${colorOf(p)}"><i></i>${esc(presenterOf(p))}</button>`; })).join("");
+      .concat(ps.map(x => { const p = inLang.find(y => y.presenter === x); return `<button type="button" data-f="${esc(x)}" aria-pressed="${filter === x}" style="--c:${colorOf(p)}"><i></i>${esc(presenterOf(p))}</button>`; })).join("");
     const shown = showAll || filter ? list : list.slice(0, 6);
-    $("pgrid").innerHTML = shown.map(cardHTML).join("");
+    $("pgrid").innerHTML = shown.length ? shown.map(cardHTML).join("") : `<p class="pg-empty">${esc(t().noLangProgs)}</p>`;
     const btn = $("more-btn");
     btn.hidden = !!filter || list.length <= 6;
     btn.textContent = showAll ? t().showLess : t().showAll(list.length);
@@ -654,6 +665,7 @@
     const jump = e.target.closest("[data-jump]");
     if (jump){ document.querySelectorAll("[data-jump]").forEach(b => b.setAttribute("aria-pressed", String(b === jump))); $(jump.dataset.jump).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); return; }
     const f = e.target.closest("[data-f]"); if (f){ filter = f.dataset.f; renderPrograms(); return; }
+    const pl = e.target.closest("[data-pl]"); if (pl){ plang = pl.dataset.pl; filter = ""; showAll = false; renderPrograms(); return; }
     if (e.target.closest(".pcard a.watch")) return;
     const play = e.target.closest("[data-play]"); if (play){ openPlayer(play.dataset.play); return; }
     const epb = e.target.closest("#player [data-ep]"); if (epb){ if (!epb.disabled && player){ player.ep = Number(epb.dataset.ep); renderPlayer(); } return; }   // the view link opens in a new tab; the card stays as it is

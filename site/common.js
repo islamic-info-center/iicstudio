@@ -11,14 +11,24 @@
   const PLATFORMS = [{id: "yt", name: "YouTube", url: ""}, {id: "ig", name: "Instagram", url: ""}, {id: "tt", name: "TikTok", url: ""}, {id: "fb", name: "Facebook", url: ""}];
   // program languages (ISO 639 codes); names come from the browser in the reader's language
   const LANGS = "ar en ur fr es id ms tr fa bn hi sw ha so ps tl zh ru de pt it nl sv no da fi pl cs sk hu ro bg el uk sr hr bs sq mk sl lt lv et ka hy az kk uz ky tg tk mn ja ko vi th km lo my ne si ta te kn ml mr gu pa or as sd ug ku ckb am om ti yo ig zu xh af rw rn mg ln wo ff ber ny sn st tn ts ve he yi ga cy gd eu ca gl is mt lb fo haw mi sm to fj dv bo".split(" ");
+  // the languages the public site offers as a filter above the programs, in this order.
+  // To add one, put its ISO 639 code here (e.g. "fr", "bn"); a program tagged with any other language still gets its own button.
+  const PROGRAM_LANGS = ["ar", "en", "ur", "ml"];
+  // a program saved before languages were added has none: it counts as Arabic
+  const progLang = p => (p && p.lang) || "ar";
+  // names the browser spells differently from how the centre says them
+  const LANG_NAMES = {ar: {ml: "الملبارية", ur: "الأردية"}};
   function langName(code, ui){
+    const own = (LANG_NAMES[ui || "ar"] || {})[code]; if (own) return own;
     let n = null;
     try { n = new Intl.DisplayNames([ui || "ar"], {type: "language"}).of(code); } catch (e) {}
     return n && n !== code ? n : code;
   }
-  function langOptions(ui){   // Arabic and English first, then the rest by name
-    const nm = c => langName(c, ui), rest = LANGS.slice(2).sort((a, b) => nm(a).localeCompare(nm(b), ui || "ar"));
-    return ["ar", "en"].concat(rest).map(c => [c, nm(c)]);
+  // a language's name in its own script (اردو, മലയാളം), shown under the button so its speakers spot it
+  function nativeName(code){ let n = null; try { n = new Intl.DisplayNames([code], {type: "language"}).of(code); } catch (e) {} return n && n !== code ? n : ""; }
+  function langOptions(ui){   // the program languages first, then the rest by name
+    const nm = c => langName(c, ui), rest = LANGS.filter(c => !PROGRAM_LANGS.includes(c)).sort((a, b) => nm(a).localeCompare(nm(b), ui || "ar"));
+    return PROGRAM_LANGS.concat(rest).map(c => [c, nm(c)]);
   }
   const DAY = 864e5;
 
@@ -227,5 +237,5 @@
   }
   const platformColor = p => PCOLOR[p.id] || "#2660A8";
 
-  window.ICS = {platformIcon, platformColor, PLATFORMS, LANGS, langName, langOptions, CATEGORIES, catList, CANCEL_REASONS, slotSoon, API, DEMO, RULES, ROLES, DAY, pad, isoOf, midnight, endOf, todayMid, slotPast, esc, store, call, session, bookingsOn, hourTaken, startsFor, bookableDay};
+  window.ICS = {platformIcon, platformColor, PLATFORMS, LANGS, PROGRAM_LANGS, progLang, nativeName, langName, langOptions, CATEGORIES, catList, CANCEL_REASONS, slotSoon, API, DEMO, RULES, ROLES, DAY, pad, isoOf, midnight, endOf, todayMid, slotPast, esc, store, call, session, bookingsOn, hourTaken, startsFor, bookableDay};
 })();

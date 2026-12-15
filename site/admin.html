@@ -216,7 +216,7 @@
   </main>
 </div>
 
-<dialog class="sheet" id="program-dlg" aria-labelledby="program-title">
+<dialog class="sheet" id="program-dlg" data-lock aria-labelledby="program-title">
   <div class="sheet-head"><h2 id="program-title"></h2><button type="button" class="x" data-close data-aa="close" aria-label="إغلاق">×</button></div>
   <form class="sheet-body form two" id="program-form">
     <input type="hidden" name="pid">
@@ -245,7 +245,7 @@
   <datalist id="presenters"></datalist>
 </dialog>
 
-<dialog class="sheet" id="user-dlg" aria-labelledby="user-title">
+<dialog class="sheet" id="user-dlg" data-lock aria-labelledby="user-title">
   <div class="sheet-head"><h2 id="user-title"></h2><button type="button" class="x" data-close data-aa="close" aria-label="إغلاق">×</button></div>
   <form class="sheet-body form" id="user-form">
     <label><span data-a="fName">الاسم</span><input name="name" maxlength="80" required></label>

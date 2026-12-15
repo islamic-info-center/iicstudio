@@ -659,9 +659,12 @@
   }
   function tick(){ $("clock").textContent = new Date().toLocaleTimeString(locale(), {hour: "numeric", minute: "2-digit"}); }
 
+  // Esc must not close a form dialog either.
+  document.addEventListener("cancel", e => { if (e.target.hasAttribute && e.target.hasAttribute("data-lock")) e.preventDefault(); }, true);
   document.addEventListener("click", e => {
     const close = e.target.closest("[data-close]"); if (close){ close.closest("dialog").close(); return; }
-    if (e.target.tagName === "DIALOG"){ e.target.close(); return; }
+    // Form dialogs (data-lock) close only with their × or Cancel button, so typed text is never lost.
+    if (e.target.tagName === "DIALOG"){ if (!e.target.hasAttribute("data-lock")) e.target.close(); return; }
     const jump = e.target.closest("[data-jump]");
     if (jump){ document.querySelectorAll("[data-jump]").forEach(b => b.setAttribute("aria-pressed", String(b === jump))); $(jump.dataset.jump).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); return; }
     const f = e.target.closest("[data-f]"); if (f){ filter = f.dataset.f; renderPrograms(); return; }

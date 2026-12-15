@@ -558,9 +558,12 @@
   }
 
   // ---------- events ----------
+  // Esc must not close a form dialog either.
+  document.addEventListener("cancel", e => { if (e.target.hasAttribute && e.target.hasAttribute("data-lock")) e.preventDefault(); }, true);
   document.addEventListener("click", e => {
     const el = e.target.closest("button, [data-close]");
-    if (e.target.tagName === "DIALOG"){ e.target.close(); return; }
+    // Form dialogs (data-lock) close only with their × or Cancel button, so typed text is never lost.
+    if (e.target.tagName === "DIALOG"){ if (!e.target.hasAttribute("data-lock")) e.target.close(); return; }
     if (!el) return;
     if (el.matches("[data-close]")){ el.closest("dialog").close(); return; }
     if (el.dataset.tab){ armed = null; show(el.dataset.tab); return; }

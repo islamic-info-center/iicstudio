@@ -324,7 +324,8 @@
     $("filters").innerHTML = [`<button type="button" data-f="" aria-pressed="${!filter}">${esc(t().all)}</button>`]
       .concat(ps.map(x => { const p = inLang.find(y => y.presenter === x); return `<button type="button" data-f="${esc(x)}" aria-pressed="${filter === x}" style="--c:${colorOf(p)}"><i></i>${esc(presenterOf(p))}</button>`; })).join("");
     const shown = showAll || filter ? list : list.slice(0, 6);
-    $("pgrid").innerHTML = shown.length ? shown.map(cardHTML).join("") : `<p class="pg-empty">${esc(t().noLangProgs)}</p>`;
+    $("pgrid").innerHTML = shown.length ? shown.map(p => { try { return cardHTML(p); } catch (e) { console.error("IIC Studio: card failed", p && p.id, e);
+      return `<article class="pcard" tabindex="0" data-err="${esc(String(e && e.message || e).slice(0, 200))}"><h3>${esc(p.ar || p.en || "")}</h3></article>`; } }).join("") : `<p class="pg-empty">${esc(t().noLangProgs)}</p>`;
     const btn = $("more-btn");
     btn.hidden = !!filter || list.length <= 6;
     btn.textContent = showAll ? t().showLess : t().showAll(list.length);
@@ -484,7 +485,12 @@
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-vm]"); if (b && vSel){ vSel = ymShift(vSel, Number(b.dataset.vm)); renderViews(); } });
 
-  function renderAll(){ applyText(); renderViews(); renderStats(); renderPrograms(); renderWeek(); renderBars(); renderGantt(); renderBook(); renderCancel(); }
+  // each part on its own, so a program the page can't draw never blanks the sections after it
+  function renderAll(){
+    [applyText, renderViews, renderStats, renderPrograms, renderWeek, renderBars, renderGantt, renderBook, renderCancel].forEach(f => {
+      try { f(); } catch (e) { console.error("IIC Studio: " + f.name + " failed", e); }
+    });
+  }
 
   // ---------- phone country codes: the UAE first, then the Gulf and Arab states, then every other country ----------
   const DIAL = "AE971 SA966 KW965 QA974 BH973 OM968 EG20 JO962 LB961 SY963 IQ964 YE967 PS970 SD249 MA212 DZ213 TN216 LY218 MR222 SO252 DJ253 KM269 AF93 AL355 AD376 AO244 AG1268 AR54 AM374 AU61 AT43 AZ994 BS1242 BD880 BB1246 BY375 BE32 BZ501 BJ229 BT975 BO591 BA387 BW267 BR55 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 CF236 TD235 CL56 CN86 CO57 CG242 CD243 CR506 CI225 HR385 CU53 CY357 CZ420 DK45 DM1767 DO1809 EC593 SV503 GQ240 ER291 EE372 SZ268 ET251 FJ679 FI358 FR33 GA241 GM220 GE995 DE49 GH233 GR30 GD1473 GT502 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IE353 IT39 JM1876 JP81 KZ7 KE254 KI686 KG996 LA856 LV371 LS266 LR231 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MU230 MX52 MD373 MC377 MN976 ME382 MZ258 MM95 NA264 NP977 NL31 NZ64 NI505 NE227 NG234 MK389 NO47 PK92 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1787 RO40 RU7 RW250 KN1869 LC1758 VC1784 WS685 SM378 ST239 SN221 RS381 SC248 SL232 SG65 SK421 SI386 SB677 ZA27 KR82 SS211 ES34 LK94 SR597 SE46 CH41 TW886 TJ992 TZ255 TH66 TL670 TG228 TO676 TT1868 TR90 TM993 UG256 UA380 GB44 US1 UY598 UZ998 VU678 VE58 VN84 ZM260 ZW263 XK383".split(" ").map(x => [x.slice(0, 2), x.slice(2)]);
@@ -654,9 +660,26 @@
   $("detail").addEventListener("close", () => { if (cx){ cx = null; $("detail-title").textContent = t().detailTitle; } });
 
   // ---------- data ----------
+  // the fields the page relies on, in the shape it expects, whatever an older server or a hand edit saved
+  const ISO_RX = /^\d{4}-\d{2}-\d{2}$/;
+  const numOr = v => v === "" || v == null || !isFinite(Number(v)) ? null : Math.max(Number(v), 0);
+  function cleanProgram(p){
+    p = Object.assign({}, p);
+    ["id", "ar", "en", "presenter", "presenterEn", "type", "lang", "note", "link"].forEach(k => { p[k] = p[k] == null ? "" : String(p[k]); });
+    p.lang = p.lang.trim().toLowerCase();
+    let eps = p.eps;
+    if (typeof eps === "string"){ try { eps = JSON.parse(eps); } catch (e) { eps = eps.split(/\s+/); } }
+    p.eps = Array.isArray(eps) ? eps.map(u => typeof u === "string" ? u.trim() : (u && typeof u.url === "string" ? u.url.trim() : "")) : [];
+    const due = String(p.due == null ? "" : p.due).slice(0, 10);
+    p.due = ISO_RX.test(due) ? due : "";
+    p.total = numOr(p.total); p.recorded = numOr(p.recorded); p.done = numOr(p.done); p.order = numOr(p.order);
+    p.finished = p.finished === true || p.finished === "true";
+    return p;
+  }
+  const cleanPrograms = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p === "object").map(cleanProgram);
   async function refresh(){
     const r = await call("state");
-    if (r.ok){ loaded = true; programs = r.programs || []; bookings = r.bookings || []; views = r.views || null; store.set("ics-cache", JSON.stringify({programs, bookings, views})); details = null; }
+    if (r.ok){ loaded = true; programs = cleanPrograms(r.programs); bookings = r.bookings || []; views = r.views || null; store.set("ics-cache", JSON.stringify({programs, bookings, views})); details = null; }
   }
 
   // ---------- events ----------
@@ -735,7 +758,7 @@
   toTop.addEventListener("click", () => scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 
   // ---------- start ----------
-  try { const c = JSON.parse(store.get("ics-cache") || "null"); if (c){ programs = c.programs || []; bookings = c.bookings || []; views = c.views || null; } } catch (e) {}
+  try { const c = JSON.parse(store.get("ics-cache") || "null"); if (c){ programs = cleanPrograms(c.programs); bookings = c.bookings || []; views = c.views || null; } } catch (e) {}
   renderAll();
   if (location.hash === "#screen") setScreen(true);
   const qs = new URLSearchParams(location.search);

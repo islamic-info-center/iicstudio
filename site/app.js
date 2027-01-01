@@ -34,7 +34,7 @@
       pickDay:"اختر اليوم", pickDur:"مدة الحجز", dur:d => d === 1 ? "ساعة" : "ساعتان", pickTime:"اختر الوقت",
       left:n => `باقي ${n}`, noTimes:"لا توجد أوقات متاحة في هذا اليوم.", dayFull:"اكتملت حجوزات هذا اليوم (3 حجوزات).",
       prevM:"الشهر السابق", nextM:"الشهر التالي",
-      fTitle:"العنوان", titleHint:"اكتب عنوان الحلقة أو الموضوع", fLang:"اللغة", pickLang:"اختر اللغة", fCat:"الفئة", catHint:"(يمكنك اختيار أكثر من فئة)", cats:{muslim:"مسلمين بالأصل", newMuslim:"مسلمين جدد", nonMuslim:"غير مسلمين"}, catBad:"اختر فئة واحدة على الأقل.", soon:"الحجز يكون قبل الموعد بـ24 ساعة على الأقل، اختر وقتاً آخر.",
+      fTitle:"العنوان", titleHint:"اكتب عنوان الحلقة أو الموضوع", fLang:"اللغة", pickLang:"اختر اللغة", fCat:"الفئة", catHint:"(يمكنك اختيار أكثر من فئة)", cats:{muslim:"مسلمين بالأصل", newMuslim:"مسلمين جدد", nonMuslim:"غير مسلمين"}, catBad:"اختر فئة واحدة على الأقل.", bookSoon:"الحجز يكون قبل الموعد بـ24 ساعة على الأقل، اختر وقتاً آخر.",
       fName:"الاسم", fEmail:"البريد الإلكتروني", fPhone:"رقم الهاتف", fCountry:"مفتاح الدولة", fProgram:"البرنامج", fNotes:"ملاحظات", optional:"(اختياري)", other:"أخرى",
       fContent:"المحتوى (السكريبت)", contentHint:"الصق نص السكريبت أو رابطه، أو اكتب محتوى الحلقة", phoneBad:"اكتب رقم هاتف صحيحاً.",
       back:"رجوع", confirm:"تأكيد الحجز", sending:"جارٍ الحجز…",
@@ -77,7 +77,7 @@
       pickDay:"Choose a day", pickDur:"Length", dur:d => d === 1 ? "1 hour" : "2 hours", pickTime:"Choose a time",
       left:n => `${n} left`, noTimes:"No times left on this day.", dayFull:"This day is fully booked (3 bookings).",
       prevM:"Previous month", nextM:"Next month",
-      fTitle:"Title", titleHint:"Type the episode title or topic", fLang:"Language", pickLang:"Choose a language", fCat:"Audience", catHint:"(you can pick more than one)", cats:{muslim:"Born Muslims", newMuslim:"New Muslims", nonMuslim:"Non-Muslims"}, catBad:"Choose at least one audience.", soon:"Bookings must be at least 24 hours ahead. Pick another time.",
+      fTitle:"Title", titleHint:"Type the episode title or topic", fLang:"Language", pickLang:"Choose a language", fCat:"Audience", catHint:"(you can pick more than one)", cats:{muslim:"Born Muslims", newMuslim:"New Muslims", nonMuslim:"Non-Muslims"}, catBad:"Choose at least one audience.", bookSoon:"Bookings must be at least 24 hours ahead. Pick another time.",
       fName:"Name", fEmail:"Email", fPhone:"Phone", fCountry:"Country code", fProgram:"Program", fNotes:"Notes", optional:"(optional)", other:"Other",
       fContent:"Content (script)", contentHint:"Paste the script text or a link, or describe the episode", phoneBad:"Enter a valid phone number.",
       back:"Back", confirm:"Confirm booking", sending:"Booking…",
@@ -572,7 +572,7 @@
     if (r.ok){ bk.step = "done"; bk.email = data.email; bk.name = data.name; bk.program = data.title; bk.id = r.id; bk.contact = r.contact || null; bk.wa = !!r.wa; bk.msg = ""; }
     else {
       bk.kind = "warn";
-      bk.msg = {taken: "taken", dayFull: "dayFull", invalid: "invalid", offline: "offline", soon: "soon"}[r.error] || "err";
+      bk.msg = {taken: "taken", dayFull: "dayFull", invalid: "invalid", offline: "offline", soon: "bookSoon"}[r.error] || "err";
       if (r.error === "taken" || r.error === "dayFull" || r.error === "soon"){ bk.step = "pick"; bk.start = null; }
     }
     await refresh();

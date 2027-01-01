@@ -91,7 +91,9 @@
     }
   };
 
-  const YEAR_END = "2026-12-31";
+  // a program with no delivery date is due at the end of the current year (this was fixed to 2026 before,
+  // so on 1 January 2027 every undated program turned "late")
+  const YEAR_END = new Date().getFullYear() + "-12-31";
   const PCOLORS = ["#2660A8", "#3AB4CF", "#66BDB1", "#D0A75A", "#6E4FA3", "#B04A2A", "#251B57", "#237E8F"];
   let lang = store.get("ics-lang") === "en" ? "en" : "ar";
   let programs = [], bookings = [], filter = "", plang = "", showAll = false, weekOffset = 0, details = null, user = session.user();
@@ -295,10 +297,16 @@
   }
   // three days or less to delivery: the card pulses red until it is finished or delivered
   function isSoon(p){ const left = daysTo(dueOf(p)); return !p.finished && remaining(p) > 0 && left >= 1 && left <= 3; }
+  // A program added in the admin page gets the id "p" + its creation time (Date.now() in base 36).
+  // One added in the last 30 days counts as new and goes first, so it shows among the first six cards
+  // instead of being pushed behind "Show all programs" (new programs usually have no date and the highest order).
+  const NEW_DAYS = 30;
+  const addedAt = p => { const m = /^p([0-9a-z]{8,9})$/.exec(p.id || ""); const t = m ? parseInt(m[1], 36) : 0; return t > 1.5e12 && t <= Date.now() + DAY ? t : 0; };
+  const isNew = p => !p.finished && Date.now() - addedAt(p) < NEW_DAYS * DAY;
   function renderPrograms(){
-    // nearest delivery date first; completed programs after those still in work, finished ones last
-    const group = p => p.finished ? 2 : remaining(p) === 0 ? 1 : 0;
-    const all = programs.slice().sort((a, b) => (group(a) - group(b)) || dueOf(a).localeCompare(dueOf(b)) || (a.order || 0) - (b.order || 0));
+    // newly added programs first, then by nearest delivery date; completed programs after those still in work, finished ones last
+    const group = p => p.finished ? 3 : isNew(p) ? 0 : remaining(p) === 0 ? 2 : 1;
+    const all = programs.slice().sort((a, b) => (group(a) - group(b)) || (group(a) === 0 && addedAt(b) - addedAt(a)) || dueOf(a).localeCompare(dueOf(b)) || (a.order || 0) - (b.order || 0));
     // the language first: the main ones always, plus any other language a program is tagged with
     const langs = PROGRAM_LANGS.concat([...new Set(all.map(progLang))].filter(c => !PROGRAM_LANGS.includes(c)));
     if (plang && !langs.includes(plang)) plang = "";

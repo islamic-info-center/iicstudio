@@ -325,7 +325,8 @@
       .concat(ps.map(x => { const p = inLang.find(y => y.presenter === x); return `<button type="button" data-f="${esc(x)}" aria-pressed="${filter === x}" style="--c:${colorOf(p)}"><i></i>${esc(presenterOf(p))}</button>`; })).join("");
     const shown = showAll || filter ? list : list.slice(0, 6);
     $("pgrid").innerHTML = shown.length ? shown.map(p => { try { return cardHTML(p); } catch (e) { console.error("IIC Studio: card failed", p && p.id, e);
-      return `<article class="pcard" tabindex="0" data-err="${esc(String(e && e.message || e).slice(0, 200))}"><h3>${esc(p.ar || p.en || "")}</h3></article>`; } }).join("") : `<p class="pg-empty">${esc(t().noLangProgs)}</p>`;
+      const info = String(e && e.stack || e && e.message || e).slice(0, 400) + " | " + JSON.stringify(p).slice(0, 900);
+      return `<article class="pcard" tabindex="0" data-err="${esc(String(e && e.message || e).slice(0, 200))}"><h3>${esc(p.ar || p.en || "")}</h3><pre style="white-space:pre-wrap;direction:ltr;text-align:left;font-size:11px;margin:0">${esc(info)}</pre></article>`; } }).join("") : `<p class="pg-empty">${esc(t().noLangProgs)}</p>`;
     const btn = $("more-btn");
     btn.hidden = !!filter || list.length <= 6;
     btn.textContent = showAll ? t().showLess : t().showAll(list.length);
